@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#07080b">
+<meta name="description" content="Aura OS — прототип новой операционной системы для телефона (PhoneOS)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Aura OS — PhoneOS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<style>
+  .vm-chip { display: none; }
+  @media (min-width: 980px) {
+    .vm-chip {
+      display: block;
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 999;
+      font-size: 13.5px;
+      font-weight: 650;
+      color: #e8ecf4;
+      background: rgba(10, 12, 18, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(12px);
+      padding: 11px 17px;
+      border-radius: 999px;
+      text-decoration: none;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+    }
+    .vm-chip:hover { border-color: rgba(34, 211, 238, 0.55); color: #67e8f9; }
+  }
+</style>
+<a class="vm-chip" href="./">🖥 Запустить настоящую ОС</a>
+<div id="stage">
+  <div id="device" data-theme="dark" data-accent="cyan">
+
+    <!-- ===== обои ===== -->
+    <div class="wallpaper" id="wallpaper"></div>
+
+    <!-- ===== главный экран ===== -->
+    <section class="screen home" id="homeScreen">
+      <div class="widget">
+        <div class="w-time" id="wTime">00:00</div>
+        <div class="w-date" id="wDate">—</div>
+        <div class="w-hello" id="wHello">Добро пожаловать</div>
+      </div>
+      <div class="app-grid" id="appGrid"></div>
+    </section>
+
+    <!-- ===== док ===== -->
+    <div class="dock" id="dock"></div>
+
+    <!-- ===== открытое приложение ===== -->
+    <section class="screen app" id="appScreen">
+      <div class="app-top">
+        <span class="app-title" id="appTitle"></span>
+        <button class="app-close" id="appClose" aria-label="Свернуть">⌄</button>
+      </div>
+      <div class="app-body" id="appBody"></div>
+    </section>
+
+    <!-- ===== экран вызова ===== -->
+    <div class="overlay call" id="callOverlay">
+      <div class="call-name" id="callName">—</div>
+      <div class="call-num" id="callNum">—</div>
+      <div class="call-status" id="callStatus">Вызов…</div>
+      <div class="call-timer" id="callTimer">00:00</div>
+      <div class="call-actions">
+        <button class="cbtn" id="callMute"><i>🔇</i><span>Мьют</span></button>
+        <button class="cbtn" id="callPad"><i>⌨️</i><span>Клавиши</span></button>
+        <button class="cbtn" id="callSpk"><i>🔊</i><span>Динамик</span></button>
+      </div>
+      <button class="call-end" id="callEnd" aria-label="Завершить вызов">📞</button>
+    </div>
+
+    <!-- ===== центр управления ===== -->
+    <div class="cc-backdrop" id="ccBackdrop"></div>
+    <div class="cc" id="cc">
+      <div class="cc-grid">
+        <button class="cc-tile" id="ccTheme"><i id="ccThemeI">🌙</i><span id="ccThemeL">Тёмная</span></button>
+        <button class="cc-tile" id="ccSound"><i id="ccSoundI">🔔</i><span>Звук</span></button>
+        <button class="cc-tile" id="ccWall"><i>🖼️</i><span>Обои</span></button>
+        <button class="cc-tile" id="ccLock"><i>🔒</i><span>Блокировка</span></button>
+      </div>
+      <div class="cc-row">
+        <label for="ccBright">Яркость</label>
+        <input type="range" id="ccBright" min="30" max="100" step="1" value="100">
+      </div>
+      <div class="cc-row">
+        <label>Акцент</label>
+        <div class="swatches" id="ccAccents"></div>
+      </div>
+    </div>
+
+    <!-- ===== уведомление ===== -->
+    <div class="notif" id="notif">
+      <span class="notif-ic" id="notifIcon">💬</span>
+      <span class="notif-txt"><b id="notifTitle">—</b><p id="notifBody">—</p></span>
+    </div>
+
+    <!-- ===== блокировка ===== -->
+    <section class="screen lock" id="lockScreen">
+      <div class="lock-top">
+        <div class="lock-date" id="lockDate">—</div>
+        <div class="lock-time" id="lockTime">00:00</div>
+      </div>
+      <div class="lock-bottom">
+        <img class="lock-logo" src="assets/icon.png" alt="">
+        <div class="lock-brand">Aura OS</div>
+        <div class="lock-hint" id="lockHint"><span class="chev">⌃</span>Проведите вверх, чтобы открыть</div>
+      </div>
+    </section>
+
+    <!-- ===== статус-бар ===== -->
+    <header class="statusbar" id="statusbar">
+      <span class="sb-time" id="sbTime">00:00</span>
+      <div class="island" aria-hidden="true"></div>
+      <span class="sb-right">
+        <svg class="sb-ic" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">
+          <rect x="0"  y="7.5" width="3" height="4.5" rx="1" fill="currentColor"/>
+          <rect x="4.5" y="5"   width="3" height="7"   rx="1" fill="currentColor"/>
+          <rect x="9"  y="2.5" width="3" height="9.5" rx="1" fill="currentColor"/>
+          <rect x="13.5" y="0"  width="3" height="12"  rx="1" fill="currentColor"/>
+        </svg>
+        <svg class="sb-ic" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
+          <path d="M1.2 4.3a10 10 0 0 1 13.6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M3.8 7a6.4 6.4 0 0 1 8.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <circle cx="8" cy="10" r="1.5" fill="currentColor"/>
+        </svg>
+        <span class="sb-batt"><span class="sb-batt-lvl"></span></span>
+      </span>
+    </header>
+
+    <!-- ===== индикатор «домой» ===== -->
+    <div class="home-indicator" id="homeIndicator" aria-label="Домой"><span></span></div>
+
+    <!-- ===== затемнение (яркость) ===== -->
+    <div class="dim" id="dim"></div>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

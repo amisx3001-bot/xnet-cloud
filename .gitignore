@@ -6,3 +6,4 @@ node_modules/
 .qa/
 package.json
 package-lock.json
+os/build/
