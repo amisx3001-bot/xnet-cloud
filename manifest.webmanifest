@@ -1,0 +1,20 @@
+{
+  "name": "Aura OS — PhoneOS",
+  "short_name": "Aura OS",
+  "description": "Виртуальный телефон и прототип операционной системы Aura OS",
+  "lang": "ru",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07080b",
+  "theme_color": "#07080b",
+  "icons": [
+    {
+      "src": "assets/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
