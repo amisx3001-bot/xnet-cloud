@@ -2,126 +2,274 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07080b">
-<meta name="description" content="Aura OS — прототип новой операционной системы для телефона (PhoneOS)">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Aura OS — PhoneOS</title>
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Aura OS — настоящая ОС (загрузчик + ядро на C/ассемблере) в виртуальной машине. PhoneOS.">
+<title>Aura OS — настоящая ОС в виртуальной машине (PhoneOS)</title>
 <link rel="icon" type="image/png" href="assets/icon.png">
-<link rel="apple-touch-icon" href="assets/icon.png">
-<link rel="stylesheet" href="assets/style.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100dvh;
+    background: radial-gradient(1300px 900px at 50% 10%, #131722 0%, #07080b 65%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color: #e8ecf4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px 16px;
+  }
+
+  .machine {
+    width: min(980px, 100%);
+    background: #0d1016;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 22px;
+    padding: 16px 16px 14px;
+    box-shadow: 0 40px 110px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .mbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 4px 13px;
+    flex-wrap: wrap;
+  }
+  .mlogo { width: 30px; height: 30px; border-radius: 9px; }
+  .mtitle { font-size: 16px; }
+  .mtitle b { font-weight: 750; letter-spacing: -0.2px; }
+  .mtitle i { font-style: normal; color: #8b93a7; font-size: 13.5px; margin-left: 6px; }
+  .mtag {
+    margin-left: auto;
+    font-size: 12px;
+    color: #22d3ee;
+    background: rgba(34, 211, 238, 0.1);
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  .screen-wrap {
+    position: relative;
+    background: #000;
+    border-radius: 14px;
+    overflow: hidden;
+    height: min(58vh, 500px);
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.8);
+  }
+
+  #screen_container { position: relative; }
+  #screen {
+    white-space: pre;
+    position: relative;
+    font-family: "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
+    font-weight: bold;
+    font-size: 15px;
+    line-height: normal;
+    color: #d8dee9;
+  }
+  #screen, #vga { transform-origin: center center; }
+  #vga { background: #000; display: none; }
+
+  .boot-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: linear-gradient(180deg, #0a0d13, #05070b);
+    z-index: 5;
+    transition: opacity 0.4s ease;
+  }
+  .boot-overlay.hidden { opacity: 0; pointer-events: none; }
+  .boot-overlay img { width: 74px; height: 74px; border-radius: 20px; box-shadow: 0 16px 44px rgba(34, 211, 238, 0.25); }
+  .boot-overlay p { font-size: 15px; color: #aeb6c8; }
+  .boot-overlay .small { font-size: 12.5px; color: #69718a; }
+
+  #btnPower {
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(160deg, #22d3ee, #0ea5e9);
+    color: #04141a;
+    font-size: 16.5px;
+    font-weight: 750;
+    padding: 14px 34px;
+    cursor: pointer;
+    box-shadow: 0 14px 34px rgba(34, 211, 238, 0.35);
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  #btnPower:hover { filter: brightness(1.08); }
+  #btnPower:active { transform: scale(0.96); }
+  #btnPower:disabled { filter: grayscale(0.6) brightness(0.7); cursor: wait; }
+
+  .mctl { display: flex; gap: 10px; padding: 13px 2px 4px; flex-wrap: wrap; }
+  .mctl button, .mctl a {
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e8ecf4;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s ease;
+  }
+  .mctl button:hover:not(:disabled), .mctl a:hover { background: rgba(255, 255, 255, 0.12); }
+  .mctl button:disabled { opacity: 0.45; cursor: default; }
+
+  .hint { font-size: 13px; color: #7d869d; padding: 8px 4px 2px; line-height: 1.6; }
+  .hint code {
+    font-family: ui-monospace, monospace;
+    background: rgba(34, 211, 238, 0.12);
+    color: #67e8f9;
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    padding: 1px 7px;
+    border-radius: 7px;
+    font-size: 12.5px;
+  }
+
+  #screen_container:fullscreen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-width: 640px) {
+    .mtag { margin-left: 0; }
+    .screen-wrap { height: min(52vh, 420px); min-height: 260px; }
+    .hint { font-size: 12.5px; }
+  }
+</style>
 </head>
 <body>
-<div id="stage">
-  <div id="device" data-theme="dark" data-accent="cyan">
+<main class="machine">
+  <header class="mbar">
+    <img class="mlogo" src="assets/icon.png" alt="">
+    <span class="mtitle"><b>Aura OS</b><i>0.2 «Dawn» — PhoneOS</i></span>
+    <span class="mtag">загрузчик + ядро · x86 ring0 · v86</span>
+  </header>
 
-    <!-- ===== обои ===== -->
-    <div class="wallpaper" id="wallpaper"></div>
-
-    <!-- ===== главный экран ===== -->
-    <section class="screen home" id="homeScreen">
-      <div class="widget">
-        <div class="w-time" id="wTime">00:00</div>
-        <div class="w-date" id="wDate">—</div>
-        <div class="w-hello" id="wHello">Добро пожаловать</div>
-      </div>
-      <div class="app-grid" id="appGrid"></div>
-    </section>
-
-    <!-- ===== док ===== -->
-    <div class="dock" id="dock"></div>
-
-    <!-- ===== открытое приложение ===== -->
-    <section class="screen app" id="appScreen">
-      <div class="app-top">
-        <span class="app-title" id="appTitle"></span>
-        <button class="app-close" id="appClose" aria-label="Свернуть">⌄</button>
-      </div>
-      <div class="app-body" id="appBody"></div>
-    </section>
-
-    <!-- ===== экран вызова ===== -->
-    <div class="overlay call" id="callOverlay">
-      <div class="call-name" id="callName">—</div>
-      <div class="call-num" id="callNum">—</div>
-      <div class="call-status" id="callStatus">Вызов…</div>
-      <div class="call-timer" id="callTimer">00:00</div>
-      <div class="call-actions">
-        <button class="cbtn" id="callMute"><i>🔇</i><span>Мьют</span></button>
-        <button class="cbtn" id="callPad"><i>⌨️</i><span>Клавиши</span></button>
-        <button class="cbtn" id="callSpk"><i>🔊</i><span>Динамик</span></button>
-      </div>
-      <button class="call-end" id="callEnd" aria-label="Завершить вызов">📞</button>
+  <div class="screen-wrap" id="screenWrap">
+    <div id="screen_container">
+      <div id="screen"></div>
+      <canvas id="vga"></canvas>
     </div>
-
-    <!-- ===== центр управления ===== -->
-    <div class="cc-backdrop" id="ccBackdrop"></div>
-    <div class="cc" id="cc">
-      <div class="cc-grid">
-        <button class="cc-tile" id="ccTheme"><i id="ccThemeI">🌙</i><span id="ccThemeL">Тёмная</span></button>
-        <button class="cc-tile" id="ccSound"><i id="ccSoundI">🔔</i><span>Звук</span></button>
-        <button class="cc-tile" id="ccWall"><i>🖼️</i><span>Обои</span></button>
-        <button class="cc-tile" id="ccLock"><i>🔒</i><span>Блокировка</span></button>
-      </div>
-      <div class="cc-row">
-        <label for="ccBright">Яркость</label>
-        <input type="range" id="ccBright" min="30" max="100" step="1" value="100">
-      </div>
-      <div class="cc-row">
-        <label>Акцент</label>
-        <div class="swatches" id="ccAccents"></div>
-      </div>
+    <div class="boot-overlay" id="overlay">
+      <img src="assets/icon.png" alt="">
+      <p>Виртуальная машина выключена</p>
+      <button id="btnPower">▶ Включить</button>
+      <p class="small" id="bootStatus">дискета os/aura.flp · BIOS SeaBIOS ·32 МБ ОЗУ</p>
     </div>
-
-    <!-- ===== уведомление ===== -->
-    <div class="notif" id="notif">
-      <span class="notif-ic" id="notifIcon">💬</span>
-      <span class="notif-txt"><b id="notifTitle">—</b><p id="notifBody">—</p></span>
-    </div>
-
-    <!-- ===== блокировка ===== -->
-    <section class="screen lock" id="lockScreen">
-      <div class="lock-top">
-        <div class="lock-date" id="lockDate">—</div>
-        <div class="lock-time" id="lockTime">00:00</div>
-      </div>
-      <div class="lock-bottom">
-        <img class="lock-logo" src="assets/icon.png" alt="">
-        <div class="lock-brand">Aura OS</div>
-        <div class="lock-hint" id="lockHint"><span class="chev">⌃</span>Проведите вверх, чтобы открыть</div>
-      </div>
-    </section>
-
-    <!-- ===== статус-бар ===== -->
-    <header class="statusbar" id="statusbar">
-      <span class="sb-time" id="sbTime">00:00</span>
-      <div class="island" aria-hidden="true"></div>
-      <span class="sb-right">
-        <svg class="sb-ic" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">
-          <rect x="0"  y="7.5" width="3" height="4.5" rx="1" fill="currentColor"/>
-          <rect x="4.5" y="5"   width="3" height="7"   rx="1" fill="currentColor"/>
-          <rect x="9"  y="2.5" width="3" height="9.5" rx="1" fill="currentColor"/>
-          <rect x="13.5" y="0"  width="3" height="12"  rx="1" fill="currentColor"/>
-        </svg>
-        <svg class="sb-ic" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
-          <path d="M1.2 4.3a10 10 0 0 1 13.6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-          <path d="M3.8 7a6.4 6.4 0 0 1 8.4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-          <circle cx="8" cy="10" r="1.5" fill="currentColor"/>
-        </svg>
-        <span class="sb-batt"><span class="sb-batt-lvl"></span></span>
-      </span>
-    </header>
-
-    <!-- ===== индикатор «домой» ===== -->
-    <div class="home-indicator" id="homeIndicator" aria-label="Домой"><span></span></div>
-
-    <!-- ===== затемнение (яркость) ===== -->
-    <div class="dim" id="dim"></div>
   </div>
-</div>
-<script src="assets/app.js"></script>
+
+  <footer class="mctl">
+    <button id="btnReboot" disabled>↻ Перезагрузка</button>
+    <button id="btnFull">⛶ Во весь экран</button>
+    <a href="phone.html">📱 Веб-прототип ОС</a>
+  </footer>
+
+  <p class="hint">
+    Ввод — обычная клавиатура. Попробуй команды:
+    <code>help</code> <code>about</code> <code>phone</code> <code>contacts</code>
+    <code>sms</code> <code>mem</code> <code>time</code> <code>theme 11</code> <code>reboot</code>
+  </p>
+</main>
+
+<script src="vendor/v86/libv86.js"></script>
+<script>
+(function () {
+  var container = document.getElementById("screen_container");
+  var wrap = document.getElementById("screenWrap");
+  var overlay = document.getElementById("overlay");
+  var status = document.getElementById("bootStatus");
+  var btnPower = document.getElementById("btnPower");
+  var btnReboot = document.getElementById("btnReboot");
+  var btnFull = document.getElementById("btnFull");
+
+  var emu = null;
+  var natural = null;
+
+  function fit() {
+    if (!emu || !natural) return;
+    var fs = document.fullscreenElement === container;
+    var aw = fs ? window.innerWidth : wrap.clientWidth;
+    var ah = fs ? window.innerHeight : wrap.clientHeight;
+    var s = Math.min(aw / natural.w, ah / natural.h, 1.25);
+    container.style.transform = "scale(" + s + ")";
+  }
+
+  function measure(attempt) {
+    var el = document.getElementById("screen");
+    var w = el.offsetWidth, h = el.offsetHeight;
+    if (w > 40 && h > 40) {
+      natural = { w: w, h: h };
+      fit();
+    } else if (attempt < 25) {
+      setTimeout(function () { measure(attempt + 1); }, 200);
+    }
+  }
+
+  btnPower.addEventListener("click", function () {
+    if (emu) return;
+    btnPower.disabled = true;
+    status.textContent = "Загрузка компонентов…";
+
+    emu = new V86({
+      wasm_path: "vendor/v86/v86.wasm",
+      bios: { url: "vendor/v86/seabios.bin" },
+      vga_bios: { url: "vendor/v86/vgabios.bin" },
+      fda: { url: "os/aura.flp" },
+      boot_order: 0x321,              /* floppy → hdd → cd */
+      screen_container: container,
+      memory_size: 32 * 1024 * 1024,
+      autostart: true,
+      disable_mouse: true
+    });
+
+    emu.add_listener("download-progress", function (e) {
+      var name = String(e.file_name || "").split("/").pop();
+      if (name) status.textContent = "загрузка " + name + "…";
+    });
+    emu.add_listener("download-error", function (e) {
+      status.textContent = "ошибка загрузки: " + (e.file_name || "?");
+    });
+    emu.add_listener("emulator-ready", function () {
+      status.textContent = "SeaBIOS → загрузчик → ядро…";
+      measure(0);
+      setTimeout(function () {
+        overlay.classList.add("hidden");
+        btnReboot.disabled = false;
+      }, 600);
+    });
+  });
+
+  btnReboot.addEventListener("click", function () {
+    if (emu) emu.restart();
+  });
+
+  btnFull.addEventListener("click", function () {
+    if (container.requestFullscreen) container.requestFullscreen();
+  });
+
+  document.addEventListener("fullscreenchange", function () {
+    setTimeout(fit, 50);
+  });
+  window.addEventListener("resize", fit);
+})();
+</script>
 </body>
 </html>
